@@ -70,6 +70,16 @@ Estos ya están permitidos sin confirmación en `.claude/settings.local.json`.
 
 Nunca: commit o push a `main`, force-push, rebase, `reset --hard`, `--no-verify`, cambiar `core.hooksPath`, borrar o renombrar `dev`/`main`, crear/mover/borrar tags, `gh pr merge`.
 
+## Versioning and releases
+
+The site follows the PitchCraft versioning scheme, adopted by Daniel on 2026-12-04.
+
+- Semantic versioning, adapted: **MAJOR** when the site changes shape, **MINOR** for new pages or features or a visual identity change, **PATCH** for fixes without new functionality.
+- Every code merge to `main` is a release, with notes in `docs/releases/vX.Y.Z.md`, an entry in `CHANGELOG.md` and a tag `vX.Y.Z`.
+- The release pull request carries the notes, the changelog entry and the `version` in `package.json` (and `package-lock.json`).
+- Daniel creates the tag after the merge. Agents never create tags.
+- Baseline: `v1.0.0` is production as of `6bfba01`.
+
 ## Guardrails de git
 
 Varias líneas; cada una cubre lo que la otra no ve:
