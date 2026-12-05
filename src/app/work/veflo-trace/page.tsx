@@ -5,7 +5,7 @@ import Footer from '@/components/sections/footer';
 import CaseCard from '@/components/shared/case-card';
 import Eyebrow from '@/components/shared/eyebrow';
 import Reveal from '@/components/shared/reveal';
-import { internalPlatform, pmAiPlaybook } from '@/lib/cases';
+import { internalPlatform, pitchcraftV1, pitchcraftV2 } from '@/lib/cases';
 import { createPageMetadata } from '@/lib/metadata';
 
 export const metadata: Metadata = createPageMetadata({
@@ -23,13 +23,11 @@ export default function VefloTracePage() {
         <section className="page-hero">
           <div className="container page-hero-inner">
             <div className="prose-narrow">
+              <Link href="/work" className="ghost-link back-link">
+                &larr; Work
+              </Link>
               <Eyebrow>Veflo Trace &middot; Since 2025</Eyebrow>
               <h1>Building the path from workflow software to AI-assisted operations</h1>
-              <div className="cta-row">
-                <Link href="/work" className="ghost-link">
-                  &larr; Work
-                </Link>
-              </div>
             </div>
           </div>
         </section>
@@ -177,7 +175,8 @@ export default function VefloTracePage() {
               <div className="work-grid">
                 {/* This grid labels its neighbours by name, not by case number. */}
                 <CaseCard {...internalPlatform} meta="Internal platform &middot; Since 2026" />
-                <CaseCard {...pmAiPlaybook} meta="Open source" />
+                <CaseCard {...pitchcraftV1} meta="PitchCraft v1 &middot; Kaggle" />
+                <CaseCard {...pitchcraftV2} meta="PitchCraft v2 &middot; World Series" />
               </div>
             </Reveal>
           </div>

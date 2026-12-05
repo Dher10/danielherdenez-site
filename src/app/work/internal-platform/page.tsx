@@ -5,7 +5,7 @@ import Footer from '@/components/sections/footer';
 import CaseCard from '@/components/shared/case-card';
 import Eyebrow from '@/components/shared/eyebrow';
 import Reveal from '@/components/shared/reveal';
-import { pmAiPlaybook, vefloTrace } from '@/lib/cases';
+import { otherCases } from '@/lib/cases';
 import { createPageMetadata } from '@/lib/metadata';
 
 export const metadata: Metadata = createPageMetadata({
@@ -23,13 +23,11 @@ export default function InternalPlatformPage() {
         <section className="page-hero">
           <div className="container page-hero-inner">
             <div className="prose-narrow">
+              <Link href="/work" className="ghost-link back-link">
+                &larr; Work
+              </Link>
               <Eyebrow>Internal platform &middot; Since 2026</Eyebrow>
               <h1>Designing product work beside an agentic build system</h1>
-              <div className="cta-row">
-                <Link href="/work" className="ghost-link">
-                  &larr; Work
-                </Link>
-              </div>
             </div>
           </div>
         </section>
@@ -134,8 +132,9 @@ export default function InternalPlatformPage() {
 
             <Reveal>
               <div className="work-grid">
-                <CaseCard {...vefloTrace} />
-                <CaseCard {...pmAiPlaybook} />
+                {otherCases('/work/internal-platform').map((c) => (
+                  <CaseCard key={c.href} {...c} />
+                ))}
               </div>
             </Reveal>
           </div>

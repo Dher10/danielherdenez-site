@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-const routes = ['/', '/about', '/work', '/work/veflo-trace', '/work/internal-platform'];
+const routes = ['/', '/about', '/work', '/work/veflo-trace', '/work/internal-platform', '/work/pitchcraft-v1-kaggle', '/work/pitchcraft-v2-world-series'];
 
 test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
@@ -84,7 +84,14 @@ test('every route shares its own title, description and URL', async ({ page }) =
     await expect(page.locator('meta[property="og:url"]')).toHaveAttribute(
       'content', `https://danielherdenez.com${route === '/' ? '' : route}`,
     );
-    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /\/og-image\.png$/);
+    // Each PitchCraft case has its own share image in its asset folder.
+    const ogImage = route.startsWith('/work/pitchcraft-')
+      ? `https://danielherdenez.com${route}/og.png`
+      : /\/og-image\.png$/;
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', ogImage);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      'href', `https://danielherdenez.com${route === '/' ? '' : route}`,
+    );
   }
 });
 
@@ -118,8 +125,7 @@ test('case links navigate without replacing the document and support browser bac
   expect(documents).toEqual([]);
   await page.goBack();
   await expect(page).toHaveURL(/\/work$/);
-  await expect(page.locator('.case-inactive')).toHaveCount(1);
-  await expect(page.locator('.case-inactive a')).toHaveCount(0);
+  await expect(page.locator('a.case')).toHaveCount(4);
 });
 
 test('case-to-case navigation from More work resets scroll to the top', async ({ page }) => {
@@ -132,3 +138,53 @@ test('case-to-case navigation from More work resets scroll to the top', async ({
   await expect(page).toHaveURL(/\/work\/internal-platform$/);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
 });
+
+const INNER = [
+  '/about',
+  '/work',
+  '/work/veflo-trace',
+  '/work/internal-platform',
+  '/work/pitchcraft-v1-kaggle',
+  '/work/pitchcraft-v2-world-series',
+];
+
+for (const [width, height, maxGap] of [[390, 844, 56], [1280, 900, 104]] as const) {
+  test(`inner pages share one compact top spacing at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const tops: number[] = [];
+    for (const route of INNER) {
+      await page.goto(route);
+      const navBottom = await page.locator('.nav').evaluate((el) => el.getBoundingClientRect().bottom);
+      // The hero's prose block: the back link (cases) or the eyebrow starts it.
+      const first = await page
+        .locator('.page-hero .prose-narrow')
+        .evaluate((el) => el.getBoundingClientRect().top);
+      expect(first - navBottom, route).toBeLessThanOrEqual(maxGap);
+      tops.push(Math.round(first));
+    }
+    expect(new Set(tops).size, `first-element tops ${tops.join(', ')}`).toBe(1);
+  });
+}
+
+test('/work has no second gap between the heading and the first card', async ({ page }) => {
+  await page.goto('/work');
+  const pad = await page.locator('section.work').evaluate((el) => getComputedStyle(el).paddingTop);
+  expect(pad).toBe('0px');
+});
+
+for (const theme of ['dark', 'light'] as const) {
+  test(`scrolled nav surface is opaque with no transparent fade (${theme})`, async ({ page }) => {
+    await page.addInitScript((t) => localStorage.setItem('dh-theme', t), theme);
+    await page.goto('/work/pitchcraft-v2-world-series');
+    await page.evaluate(() => window.scrollTo({ top: 800, behavior: 'instant' }));
+    const nav = page.locator('.nav');
+    await expect(nav).toHaveClass(/scrolled/);
+    // Read once, no polling: the surface must be solid the moment it applies.
+    const style = await nav.evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { bg: s.backgroundColor, transition: s.transitionProperty };
+    });
+    expect(style.bg).toBe(theme === 'dark' ? 'rgb(14, 14, 15)' : 'rgb(247, 243, 236)');
+    expect(style.transition).not.toContain('background');
+  });
+}

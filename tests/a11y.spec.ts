@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 
-const ROUTES = ['/', '/about', '/work', '/work/veflo-trace', '/work/internal-platform'];
+const ROUTES = ['/', '/about', '/work', '/work/veflo-trace', '/work/internal-platform', '/work/pitchcraft-v1-kaggle', '/work/pitchcraft-v2-world-series'];
 
 // --- Contrast helpers (run in Node test context, not browser) ---
 function relativeLuminance(rgb: { r: number; g: number; b: number }): number {
@@ -288,21 +288,18 @@ test.describe('No dead links', () => {
     });
   }
 
-  test('case 03 renders as a non-interactive card, not a link', async ({ page }) => {
+  test('cases 03 and 04 link to the two PitchCraft case studies', async ({ page }) => {
     await page.goto('/');
-    const inactive = page.locator('.case-inactive');
-    await expect(inactive).toHaveCount(1);
-    // It must not be an anchor, and must carry the status badge instead of a cta
-    expect(await inactive.evaluate((el) => el.tagName)).not.toBe('A');
-    await expect(inactive.locator('.case-badge')).toHaveText('Coming soon');
-    await expect(inactive.locator('.read')).toHaveCount(0);
+    await expect(page.locator('.case-inactive')).toHaveCount(0);
+    await expect(page.locator('a.case[href="/work/pitchcraft-v1-kaggle"]')).toHaveCount(1);
+    await expect(page.locator('a.case[href="/work/pitchcraft-v2-world-series"]')).toHaveCount(1);
   });
 
-  test('the three work cards are still present on /work', async ({ page }) => {
+  test('the four work cards are all links on /work', async ({ page }) => {
     await page.goto('/work');
-    await expect(page.locator('.case')).toHaveCount(3);
-    await expect(page.locator('.case-inactive')).toHaveCount(1);
-    await expect(page.locator('a.case')).toHaveCount(2);
+    await expect(page.locator('.case')).toHaveCount(4);
+    await expect(page.locator('.case-inactive')).toHaveCount(0);
+    await expect(page.locator('a.case')).toHaveCount(4);
   });
 
   test('internal-platform prose no longer links to a missing route', async ({ page }) => {

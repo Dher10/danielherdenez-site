@@ -76,8 +76,10 @@ test.describe('Section 2 — Hero', () => {
     await page.goto(URL);
   });
 
-  test('eyebrow text "available · summer 2026" is visible', async ({ page }) => {
-    await expect(page.locator('.eyebrow')).toContainText('available · summer 2026');
+  test('eyebrow "New case studies · PitchCraft" links to Work', async ({ page }) => {
+    const eyebrow = page.locator('.hero .eyebrow');
+    await expect(eyebrow).toHaveText('New case studies · PitchCraft');
+    await expect(eyebrow.locator('a')).toHaveAttribute('href', '/work');
   });
 
   test('h1 contains "Product Manager" and "shipped products"', async ({ page }) => {
@@ -150,8 +152,8 @@ test.describe('Section 4 — Work', () => {
     await expect(page.locator('#work')).toBeAttached();
   });
 
-  test('3 case cards exist', async ({ page }) => {
-    await expect(page.locator('.case')).toHaveCount(3);
+  test('4 case cards exist', async ({ page }) => {
+    await expect(page.locator('.case')).toHaveCount(4);
   });
 
   test('card 1 title contains "workflow software"', async ({ page }) => {
@@ -162,8 +164,12 @@ test.describe('Section 4 — Work', () => {
     await expect(page.locator('.case').nth(1).locator('h3')).toContainText('agentic build system');
   });
 
-  test('card 3 title contains "AI to do product work"', async ({ page }) => {
-    await expect(page.locator('.case').nth(2).locator('h3')).toContainText('AI to do product work');
+  test('card 3 title contains "verifiable claims"', async ({ page }) => {
+    await expect(page.locator('.case').nth(2).locator('h3')).toContainText('verifiable claims');
+  });
+
+  test('card 4 title contains "Kaggle capstone"', async ({ page }) => {
+    await expect(page.locator('.case').nth(3).locator('h3')).toContainText('Kaggle capstone');
   });
 
   test('cards 1 and 2 are side by side (same row) at 1280px', async ({ page }) => {
@@ -226,12 +232,12 @@ test.describe('Section 6 — Writing', () => {
     await expect(page.locator('#writing').getByText('pm-ai-playbook')).toBeVisible();
   });
 
-  test('"Essays coming soon" card is visible', async ({ page }) => {
-    await expect(page.locator('#writing').getByText('Essays coming soon')).toBeVisible();
+  test('"pitchcraft-agent" repository card is visible', async ({ page }) => {
+    await expect(page.locator('#writing').getByText('pitchcraft-agent')).toBeVisible();
   });
 
-  test('"View on GitHub" link exists', async ({ page }) => {
-    await expect(page.locator('#writing').getByText(/view on github/i)).toBeVisible();
+  test('both artifact cards link to GitHub', async ({ page }) => {
+    await expect(page.locator('#writing').getByText(/view on github/i)).toHaveCount(2);
   });
 });
 

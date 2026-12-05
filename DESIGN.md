@@ -35,14 +35,16 @@ When recreating in Next.js, match values exactly. Where the prototype uses CSS v
 
 ## Known Deviations
 
-The shipped site has moved away from this spec in four places. They are recorded here rather than rewritten in place, so the sections below still read as what was originally approved.
+The shipped site has moved away from this spec in the places below. They are recorded here rather than rewritten in place, so the sections below still read as what was originally approved.
 
 | # | This spec says | Shipped today | Origin |
 |---|---|---|---|
 | 1 | Stack is Next.js 15 | Next.js 16.2.6 | Pre-existing |
 | 2 | Monogram links to `#top` | Links to `/`. The `#top` anchor was removed when the pages gained a `<main>` landmark | Pre-existing |
-| 3 | Work grid card 3 is `col-start-3 col-span-8` | `grid-column: 4 / span 6` | Pre-existing |
+| 3 | Work grid card 3 is `col-start-3 col-span-8` | **Resolved 2026-11-24:** back to the spec, `grid-column: 3 / span 8` (it had shipped as `4 / span 6`, which left the lone card floating; audit E12) | Pre-existing, resolved in Unit F |
 | 4 | Reduced motion clamps every animation and transition to `0.001ms` through a global rule in `globals.css` | A scoped block disables the hero mesh drift, smooth scrolling and the hover lifts, and leaves colour transitions alone. Framer Motion is covered by `MotionConfig reducedMotion="user"` in the root layout instead of per-component `useReducedMotion()` | Changed 2026-09-05 |
+| 5 | Scrolled nav: `blur(14px)` and an 80% mix of `--bg-0` | **Solid `--bg-0`** in both themes, no blur, same hairline. The background does not transition, so it never paints transparent over content; only the hairline fades. At 80%, and still at 95%, screenshots scrolling underneath showed through as a band (audit E07, v1.1.0 QA) | Changed 2026-11-24 (Unit F) and 2026-12-04 (v1.1.0 QA) |
+| 6 | Reveal-on-scroll: Framer `whileInView` from `{opacity: 0, y: 16}` | Content is **visible by default**. `Reveal` is a plain `div` plus a scroll-frame layout check: nothing is hidden until the reader scrolls, then a block still below the viewport is armed (`.is-armed`) and fades up 16px over 700ms when it enters (`.is-playing`). The hidden state is CSS inside `@media screen and (prefers-reduced-motion: no-preference)`, so no-JS, print, crawlers, full-page captures and reduced motion never hide content. The home card stagger (`<Reveal stagger>`) uses the same mechanism with 80ms steps. Framer's SSR `opacity: 0` hid content without JavaScript (audit E01) | Changed 2026-11-24 (Unit F) |
 
 Deviation 4 needs context: the `0.001ms` rule was never actually implemented. The accessibility pass on 2026-09-05 found no `prefers-reduced-motion` CSS at all and added the scoped version, which keeps hover and focus feedback readable instead of freezing colour changes along with movement.
 
@@ -97,7 +99,7 @@ components/
     ├── monogram.tsx        # Lowercase "d" in Instrument Serif
     ├── eyebrow.tsx         # Mono label with optional accent dot
     ├── section-head.tsx    # Index ("01 — Work") + serif h2
-    ├── reveal.tsx          # IntersectionObserver fade-up wrapper (Framer Motion)
+    ├── reveal.tsx          # scroll-checked fade-up wrapper (CSS classes, no Framer)
     └── hero-mesh.tsx       # Animated radial gradients
 ```
 
@@ -153,7 +155,7 @@ There is **no other logo lockup or icon**. Do not generate one.
 ### 0. Sticky Navigation
 
 - **Position**: `sticky top-0 z-50`, full width, transparent on load.
-- **Scroll behavior**: When `window.scrollY > 12`, applies a backdrop blur (`14px`), an 80%-opacity background mixed in OKLab from `--bg-0`, and a hairline border-bottom. Transitions `200ms ease-out`.
+- **Scroll behavior**: When `window.scrollY > 12`, applies a solid `--bg-0` background at once and a hairline border-bottom that fades in over `200ms ease-out` (updated 2026-12-04; see Known Deviations 5).
 - **Layout**: `max-w-6xl` centered, padding `18px 48px` desktop / `16px 32px` mobile, flex row `space-between`.
 - **Contents**:
   - **Left**: Lowercase "d" monogram (Instrument Serif, 32px, `var(--fg-0)`), links to `#top`.
@@ -166,6 +168,7 @@ There is **no other logo lockup or icon**. Do not generate one.
 - **Border-bottom**: 1px `var(--hairline)`.
 - **Background**: Two slow-drifting radial gradients (sage accent at low opacity, blurred 60px). Animate via Framer Motion or pure CSS keyframes — durations 18s and 22s, both `cubic-bezier(0.65, 0, 0.35, 1)` infinite alternate. Disable under `prefers-reduced-motion`.
 - **Eyebrow**: `available · summer 2026` — Geist Mono 12px, `var(--fg-2)`, with a 6×6px sage dot (4px sage-soft ring via `box-shadow`).
+  > **Updated 2026-11-20.** The shipped eyebrow reads `New case studies · PitchCraft` and links to `/work` (updated 2026-11-25, Unit G; it read `New case study · PitchCraft` with a link to the single case before). The link inherits the eyebrow color and turns `var(--fg-0)` on hover; the dot and type are unchanged.
 - **Headline (h1)**: Instrument Serif 400, `clamp(2.5rem, 5vw + 1rem, 5rem)`, line-height 1.02, letter-spacing -0.025em. `max-width: 22ch`. Exact copy:
   > **Product Manager. I turn complex problems into *shipped products*.**
 
@@ -196,9 +199,8 @@ There is **no other logo lockup or icon**. Do not generate one.
   - Index: `01 — Work` — Geist Mono 12px, `var(--fg-2)`, `min-width: 10ch`.
   - Heading: Instrument Serif 400, `clamp(1.75rem, 2.5vw + 1rem, 2.5rem)`, line-height 1.1, max `24ch`. Copy: **"What I'm building right now."**
 - **Grid**: 12-col CSS grid on desktop.
-  - Card 1: `col-start-1 col-span-6`
-  - Card 2: `col-start-7 col-span-6`
-  - Card 3: `col-start-3 col-span-8` (offset on row 2)
+  - Two cards per row: odd cards `col-start-1 col-span-6`, even cards `col-start-7 col-span-6`. Home and `/work` show the four cases as two rows of two (since 2026-11-25, Unit G).
+  - Centered third card, `col-start-3 col-span-8` (offset on row 2): **only in a grid of exactly three cards**, which today is each case's "More work" (the other three cases). CSS: `.work-grid .case:nth-child(3):last-child`. A grid of four never centers its third card.
   - Gap: `var(--space-4)` (16px). Mobile: single column.
 - **Each card**: `<a>` link, `var(--bg-2)` background, 1px `var(--hairline)` border, `var(--radius-lg)` (12px), padding `var(--space-8)` / `var(--space-10)` desktop. Flex column gap `var(--space-5)`, min-height 280px. (In light mode the border and shadow are overridden — see **Card hover** and **Colors — Light**.)
   - Hover: lifts `-2px`, background → `var(--bg-3)`, border → `var(--hairline-strong)`.
@@ -249,6 +251,52 @@ There is **no other logo lockup or icon**. Do not generate one.
 - **Bottom strip**: 1px hairline border-top, padding-top `var(--space-6)`, centered Geist Mono 12px `var(--fg-3)`. Copy:
   > © 2026 Daniel Herdenez · Built with Next.js · Deployed on Vercel
 
+### 7. Case study pieces
+
+Added 2026-11-20 with the PitchCraft case (split on 2026-11-25 into `/work/pitchcraft-v1-kaggle` and `/work/pitchcraft-v2-world-series`; both use these pieces). Tokens only, no new colors. Styles live in the "Case study pieces" block of `globals.css`.
+
+Revised 2026-11-24 (Unit F, from the Unit E audit).
+
+- **Facts line** (`.case-facts`): one line directly under the lead, Geist Mono 13px, `--fg-2`, wrapping naturally on a phone; its links follow the inline-link rule (section 8) and never break inside a link. Case 03's line is "Based on v1.0.0-kaggle · July 2026 · Open PitchCraft ↗ · GitHub ↗" and case 04's "Written at v2.2.0 · November 2026 · Open PitchCraft ↗ · GitHub ↗", both links in a new tab. It replaced the facts strip (`FactsStrip`, removed).
+- **Back to Work** (`.ghost-link.back-link`): "← Work" sits above the eyebrow on every case, on the prose edge, with a 44px-high hit area. No separate CTA row after the title.
+- **Cover** (art direction): on both PitchCraft cases (`CaseCover`, `src/components/shared/case-cover.tsx`), below `768px` the cover is a crop of the phone capture at full prose width (case 04 `pitchcraft-game5-cover-phone.webp`, case 03 `pitchcraft-v1-cover-phone.webp`, both 750×1612); from `768px` the desktop capture. A `<picture>` built with `getImageProps`, so only the selected source downloads; each `<source>` carries its own width/height. The cover wrapper is `.prose-wide` (52rem) and has no top margin.
+- **Framed figure** (`CaseFigure`): `figure` with a mono caption (12px, `--fg-2`, max `64ch`). Default body is a card: `--bg-2`, 1px `--hairline`, `--radius-lg`, padding `--space-6` (`--space-8` from `768px`). `bare` drops the frame for screenshots, which get a hairline and `--radius-md`. Light mode border uses the same sage `#DDE7E2` as the cards.
+- **Before/after pair** (`.before-after`): two phone captures cut to the **same height and scale** (946 CSS px at 375px wide: `pitchcraft-game5-before-crop.webp` 375×946 at 1×, and the 750×1892 after capture at 2×), so they end on one line. Side by side from `768px` (max `40rem`), stacked full width below. Mono uppercase labels "Before" / "After". Originals stay in `public/work/pitchcraft-v2-world-series/`.
+- **Pipeline figure** (`PitchcraftPipeline`): ordered list of steps sized by its figure, not the viewport (container query): a stacked card per step when the frame is under `30rem`, one row per step from `30rem` (index `2rem`, name `8.5rem`, text). Step: `--bg-1` (light: `--bg-0`), 1px `--hairline`, `--radius-md`. Steps 3 and 4 ("Write and check", "Validate") use an `--accent-fg` border to mark where claims are checked.
+- **Unit-chart figures** (`PitchcraftEval`): two panels (3fr / 2fr from `768px`). The two states differ in **shape as well as color**: an unmarked unit is an outlined square (transparent, 2px `--fg-2` outline, well over 3:1 on `--bg-2`); a marked unit (error / unsupported) is a filled `--accent-fg` circle (a filled pill for the 36×48 report units). Sentence units 18px. The legend repeats both shapes at 10px. The ARIA labels carry the totals. The big number is Instrument Serif 28px; the legend is mono 12px.
+
+### 8. Inner pages (About, Work, cases)
+
+Added 2026-11-24 (Unit F).
+
+- **Top spacing** (`.page-hero`): one shared top padding so the first line sits close under the bar and every inner page starts at the same height: `--space-12` (48px, same as the mobile home hero) below `768px`, `--space-20` from `768px`, `--space-24` from `1024px`. Bottom padding unchanged.
+- **/work**: the card section has no top padding after the hero (`.page-hero + .work`), so the hero's bottom padding is the only gap before the first card.
+- **Prose measure**: narrative prose uses the site measure `.prose-narrow` (42rem at 20px: longest measured lines 76–79 characters, down from 87–96 at 52rem) on About and all cases, including the chapter column. Wide screenshots opt into `.prose-wide` (52rem).
+- **Chapter labels** (`.stage-label`): desktop keeps the right rail, but labels start at one shared left edge `--space-12` past the prose column instead of hugging the far right. A chapter that opens on a pull quote centres its label on the quote's first line. Below `768px` the label sits on the prose's left edge, directly above its block (`--space-3`).
+- **Inline links in prose** (`.about-prose`, `.about-body`, `.case-facts`, `.case-sources`, unclassed `<a>`): `--accent-fg`, persistent 1px underline at `0.22em` offset, `--accent-hover` on hover. Buttons and ghost links keep their own treatment.
+
+### 9. Phone tap targets
+
+Added 2026-12-04 (v1.1.0 QA).
+
+**Rule.** Below `768px`, every button and standalone link has a tap target of at least 44×44px, and no two tap targets overlap. `tests/tap-targets.spec.ts` checks every route at 375px and 430px.
+
+**Invisible hit areas: test the tap area, not the visible box.** These elements keep their visual size and extend the target with a centred, transparent `::after`. `getBoundingClientRect()` on them reads less than 44px and is not a failure; check with `elementFromPoint` across a 44×44 square around the centre.
+
+- Header and footer "d" monogram (`.monogram`, `.foot-mark`)
+- Mobile drawer nav links (`.mobile-nav-menu a`)
+- Hero ghost buttons LinkedIn and GitHub (`.btn-ghost`) and the eyebrow link (`.eyebrow a`)
+- Footer nav links (`.foot-center a`)
+- Ghost and CTA links (`a.ghost-link`)
+- Sources list links (`.case-sources a`)
+- 404 "Back to home" (`.not-found-home`)
+
+**Visibly 44px.** Primary buttons (`.btn-primary`) use 14px vertical padding on phones, so they are 44px tall instead of 40px. The theme toggle, menu toggle, footer social links and "← Work" already measure 44px.
+
+**Spacing.** The sources list gap is `--space-6` on phones (`--space-2` from `768px`), so neighbouring hit areas do not overlap. A new standalone link needs its centre at least 44px from the next target's.
+
+**Decision: inline links are exempt** (Daniel, 2026-12-04). Links inside running text (paragraph links on `/about` and in case bodies, and the "Based on / Written at" facts line) keep their text size and get no extended hit area. WCAG's target-size criteria exempt inline links.
+
 ---
 
 ## Interactions & Behavior
@@ -263,7 +311,7 @@ There is **no other logo lockup or icon**. Do not generate one.
 ### Sticky nav
 - Plain transparent on load.
 - Adds class `.scrolled` when `window.scrollY > 12`.
-- `.scrolled` applies `backdrop-filter: blur(14px)`, `background: color-mix(in oklab, var(--bg-0) 80%, transparent)`, and a `1px var(--hairline)` bottom border.
+- `.scrolled` applies `background: var(--bg-0)` (opaque, no blur, no background transition) and a `1px var(--hairline)` bottom border.
 
 ### Scroll-spy
 - IntersectionObserver on `#work`, `#about`, `#writing` with `rootMargin: '-45% 0px -45% 0px'`. Whichever section's bounds intersect the middle 10% of the viewport gets `.active` applied to its matching nav link.
@@ -271,8 +319,7 @@ There is **no other logo lockup or icon**. Do not generate one.
 ### Reveal-on-scroll
 - All `<section>` elements except `.hero` fade-up on enter.
 - From `{opacity: 0, y: 16}` to `{opacity: 1, y: 0}`, duration 700ms, `cubic-bezier(0.16, 1, 0.3, 1)`.
-- Threshold 0.05, `rootMargin: '0px 0px -10% 0px'`. Trigger once.
-- **Framer Motion**: use `whileInView` with `viewport={{ once: true, margin: "0px 0px -10% 0px" }}`.
+- **Updated 2026-11-25:** the original 0.05 threshold and `-10%` bottom margin (Framer `whileInView`) are gone since Unit F. `Reveal` (`src/components/shared/reveal.tsx`) checks the live layout on each scroll frame: after the reader first scrolls, a block whose top is still below the viewport, within a quarter of a viewport (`ARM_BAND = 0.25`), is armed (hidden); it plays as soon as its top crosses the bottom edge, with no margin, or after a 1200ms failsafe. Blocks already seen are never armed. Trigger once.
 - Under `prefers-reduced-motion: reduce` (or OS animation settings disabled), content renders in its final state with no fade. This is intended behavior, not a bug.
 
 ### Card hover
@@ -482,7 +529,7 @@ In `/screenshots/`:
 - `home-dark-01-hero.png` through `home-dark-05-footer.png` — five section captures of dark mode (default).
 - `home-light-01-hero.png` through `home-light-05-footer.png` — five section captures of light mode.
 
-These are captured at 909×540 each from the prototype iframe. Use them for visual reference; the source of truth is `design_references/Home.html` — open it in a browser to see the full page, hover states, and animations live.
+These are captured at 909×540 each from the prototype iframe. Use them for visual reference; the source of truth for the home page is the shipped site itself (`src/app/page.tsx` and `src/app/globals.css`). `Home.html` at the repo root is the original prototype, kept for reference; the `design_references/` folder named in the original handoff does not exist in this repo.
 
 > Note: the light-mode screenshots in this bundle predate the 2026-05-29 palette revision and show the original warm-white/sand surfaces. The current live light mode uses the cream + sage palette documented in **Colors — Light**.
 
