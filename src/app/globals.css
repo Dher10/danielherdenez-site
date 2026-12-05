@@ -174,16 +174,12 @@ html, body {
     position: sticky; top: 0; z-index: 50;
     background: transparent;
     border-bottom: 1px solid transparent;
-    transition: background var(--dur-base) var(--ease-out),
-                border-color var(--dur-base) var(--ease-out),
-                backdrop-filter var(--dur-base) var(--ease-out);
+    /* No background transition: fading in let the page show through. */
+    transition: border-color var(--dur-base) var(--ease-out);
   }
   .nav.scrolled {
-    /* 95%, not 80%: at 80% the shapes and colors of a screenshot or a
-       paragraph scrolling underneath showed through as a band (audit E07). */
-    background: color-mix(in oklab, var(--bg-0) 95%, transparent);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
+    /* Fully opaque: even a 95% mix let covers show through as a band. */
+    background: var(--bg-0);
     border-bottom-color: var(--hairline);
   }
   .nav-inner {
@@ -1113,4 +1109,34 @@ html, body {
 
   /* Skip link should appear instantly, not slide in */
   .skip-link { transition: none; }
+}
+
+/* ============================================================
+   Phone tap targets: at least 44x44 below 768px (DESIGN.md).
+   Invisible hit areas leave the visible box alone. Inline links
+   in running text are exempt.
+   ============================================================ */
+@media (max-width: 767px) {
+  :where(.monogram, .foot-mark, .mobile-nav-menu a, .btn-ghost, .eyebrow a,
+    .foot-center a, a.ghost-link, .case-sources a, .not-found-home) {
+    position: relative;
+  }
+  :where(.monogram, .foot-mark, .mobile-nav-menu a, .btn-ghost, .eyebrow a,
+    .foot-center a, a.ghost-link, .case-sources a, .not-found-home)::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 100%;
+    height: 100%;
+    min-width: 44px;
+    min-height: 44px;
+    transform: translate(-50%, -50%);
+  }
+  /* The filled button grows for real: 40px to 44px. */
+  .btn-primary { padding-top: 14px; padding-bottom: 14px; }
+  /* Rows far enough apart that the hit areas never overlap. A box of its
+     own, so a wrapped link is covered on every line. */
+  .case-sources { gap: var(--space-6); }
+  .case-sources a { display: inline-block; }
 }

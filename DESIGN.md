@@ -43,7 +43,7 @@ The shipped site has moved away from this spec in the places below. They are rec
 | 2 | Monogram links to `#top` | Links to `/`. The `#top` anchor was removed when the pages gained a `<main>` landmark | Pre-existing |
 | 3 | Work grid card 3 is `col-start-3 col-span-8` | **Resolved 2026-11-24:** back to the spec, `grid-column: 3 / span 8` (it had shipped as `4 / span 6`, which left the lone card floating; audit E12) | Pre-existing, resolved in Unit F |
 | 4 | Reduced motion clamps every animation and transition to `0.001ms` through a global rule in `globals.css` | A scoped block disables the hero mesh drift, smooth scrolling and the hover lifts, and leaves colour transitions alone. Framer Motion is covered by `MotionConfig reducedMotion="user"` in the root layout instead of per-component `useReducedMotion()` | Changed 2026-09-05 |
-| 5 | Scrolled nav: `blur(14px)` and an 80% mix of `--bg-0` | `blur(20px)` and a **95%** mix of `--bg-0`, same hairline. At 80% the shapes and colors of screenshots and text scrolling underneath showed through as a band (audit E07) | Changed 2026-11-24 (Unit F) |
+| 5 | Scrolled nav: `blur(14px)` and an 80% mix of `--bg-0` | **Solid `--bg-0`** in both themes, no blur, same hairline. The background does not transition, so it never paints transparent over content; only the hairline fades. At 80%, and still at 95%, screenshots scrolling underneath showed through as a band (audit E07, v1.1.0 QA) | Changed 2026-11-24 (Unit F) and 2026-12-04 (v1.1.0 QA) |
 | 6 | Reveal-on-scroll: Framer `whileInView` from `{opacity: 0, y: 16}` | Content is **visible by default**. `Reveal` is a plain `div` plus a scroll-frame layout check: nothing is hidden until the reader scrolls, then a block still below the viewport is armed (`.is-armed`) and fades up 16px over 700ms when it enters (`.is-playing`). The hidden state is CSS inside `@media screen and (prefers-reduced-motion: no-preference)`, so no-JS, print, crawlers, full-page captures and reduced motion never hide content. The home card stagger (`<Reveal stagger>`) uses the same mechanism with 80ms steps. Framer's SSR `opacity: 0` hid content without JavaScript (audit E01) | Changed 2026-11-24 (Unit F) |
 
 Deviation 4 needs context: the `0.001ms` rule was never actually implemented. The accessibility pass on 2026-09-05 found no `prefers-reduced-motion` CSS at all and added the scoped version, which keeps hover and focus feedback readable instead of freezing colour changes along with movement.
@@ -155,7 +155,7 @@ There is **no other logo lockup or icon**. Do not generate one.
 ### 0. Sticky Navigation
 
 - **Position**: `sticky top-0 z-50`, full width, transparent on load.
-- **Scroll behavior**: When `window.scrollY > 12`, applies a backdrop blur (`14px`), an 80%-opacity background mixed in OKLab from `--bg-0`, and a hairline border-bottom. Transitions `200ms ease-out`.
+- **Scroll behavior**: When `window.scrollY > 12`, applies a solid `--bg-0` background at once and a hairline border-bottom that fades in over `200ms ease-out` (updated 2026-12-04; see Known Deviations 5).
 - **Layout**: `max-w-6xl` centered, padding `18px 48px` desktop / `16px 32px` mobile, flex row `space-between`.
 - **Contents**:
   - **Left**: Lowercase "d" monogram (Instrument Serif, 32px, `var(--fg-0)`), links to `#top`.
@@ -275,6 +275,28 @@ Added 2026-11-24 (Unit F).
 - **Chapter labels** (`.stage-label`): desktop keeps the right rail, but labels start at one shared left edge `--space-12` past the prose column instead of hugging the far right. A chapter that opens on a pull quote centres its label on the quote's first line. Below `768px` the label sits on the prose's left edge, directly above its block (`--space-3`).
 - **Inline links in prose** (`.about-prose`, `.about-body`, `.case-facts`, `.case-sources`, unclassed `<a>`): `--accent-fg`, persistent 1px underline at `0.22em` offset, `--accent-hover` on hover. Buttons and ghost links keep their own treatment.
 
+### 9. Phone tap targets
+
+Added 2026-12-04 (v1.1.0 QA).
+
+**Rule.** Below `768px`, every button and standalone link has a tap target of at least 44×44px, and no two tap targets overlap. `tests/tap-targets.spec.ts` checks every route at 375px and 430px.
+
+**Invisible hit areas: test the tap area, not the visible box.** These elements keep their visual size and extend the target with a centred, transparent `::after`. `getBoundingClientRect()` on them reads less than 44px and is not a failure; check with `elementFromPoint` across a 44×44 square around the centre.
+
+- Header and footer "d" monogram (`.monogram`, `.foot-mark`)
+- Mobile drawer nav links (`.mobile-nav-menu a`)
+- Hero ghost buttons LinkedIn and GitHub (`.btn-ghost`) and the eyebrow link (`.eyebrow a`)
+- Footer nav links (`.foot-center a`)
+- Ghost and CTA links (`a.ghost-link`)
+- Sources list links (`.case-sources a`)
+- 404 "Back to home" (`.not-found-home`)
+
+**Visibly 44px.** Primary buttons (`.btn-primary`) use 14px vertical padding on phones, so they are 44px tall instead of 40px. The theme toggle, menu toggle, footer social links and "← Work" already measure 44px.
+
+**Spacing.** The sources list gap is `--space-6` on phones (`--space-2` from `768px`), so neighbouring hit areas do not overlap. A new standalone link needs its centre at least 44px from the next target's.
+
+**Decision: inline links are exempt** (Daniel, 2026-12-04). Links inside running text (paragraph links on `/about` and in case bodies, and the "Based on / Written at" facts line) keep their text size and get no extended hit area. WCAG's target-size criteria exempt inline links.
+
 ---
 
 ## Interactions & Behavior
@@ -289,7 +311,7 @@ Added 2026-11-24 (Unit F).
 ### Sticky nav
 - Plain transparent on load.
 - Adds class `.scrolled` when `window.scrollY > 12`.
-- `.scrolled` applies `backdrop-filter: blur(14px)`, `background: color-mix(in oklab, var(--bg-0) 80%, transparent)`, and a `1px var(--hairline)` bottom border.
+- `.scrolled` applies `background: var(--bg-0)` (opaque, no blur, no background transition) and a `1px var(--hairline)` bottom border.
 
 ### Scroll-spy
 - IntersectionObserver on `#work`, `#about`, `#writing` with `rootMargin: '-45% 0px -45% 0px'`. Whichever section's bounds intersect the middle 10% of the viewport gets `.active` applied to its matching nav link.

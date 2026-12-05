@@ -32,7 +32,7 @@ export default function NotFound() {
         </p>
         <Link
           href="/"
-          className="font-mono inline-block transition-colors duration-150 hover:opacity-80"
+          className="not-found-home font-mono inline-block transition-colors duration-150 hover:opacity-80"
           style={{
             fontSize: '13px',
             color: 'var(--accent-fg)',

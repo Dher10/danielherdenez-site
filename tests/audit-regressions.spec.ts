@@ -173,22 +173,18 @@ test('/work has no second gap between the heading and the first card', async ({ 
 });
 
 for (const theme of ['dark', 'light'] as const) {
-  test(`scrolled nav surface is near-opaque (${theme})`, async ({ page }) => {
+  test(`scrolled nav surface is opaque with no transparent fade (${theme})`, async ({ page }) => {
     await page.addInitScript((t) => localStorage.setItem('dh-theme', t), theme);
     await page.goto('/work/pitchcraft-v2-world-series');
     await page.evaluate(() => window.scrollTo({ top: 800, behavior: 'instant' }));
     const nav = page.locator('.nav');
     await expect(nav).toHaveClass(/scrolled/);
-    // Poll: the background transitions in over 200ms.
-    await expect
-      .poll(() =>
-        nav.evaluate((el) => {
-          const bg = getComputedStyle(el).backgroundColor;
-          const parts = bg.match(/[\d.]+/g)!.map(Number);
-          // rgb() → opaque; rgba()/color(... / a) → last number is alpha.
-          return /rgba|\//.test(bg) ? parts[parts.length - 1] : 1;
-        }),
-      )
-      .toBeGreaterThanOrEqual(0.94);
+    // Read once, no polling: the surface must be solid the moment it applies.
+    const style = await nav.evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { bg: s.backgroundColor, transition: s.transitionProperty };
+    });
+    expect(style.bg).toBe(theme === 'dark' ? 'rgb(14, 14, 15)' : 'rgb(247, 243, 236)');
+    expect(style.transition).not.toContain('background');
   });
 }
