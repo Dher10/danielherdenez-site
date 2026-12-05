@@ -2,7 +2,7 @@
 
 Versioning rules are in `AGENTS.md`, "Versioning and releases".
 
-## v1.1.0 (pending merge)
+## v1.1.0 (2026-12-04)
 
 PitchCraft case studies, git guardrails and CI, and design and UX fixes. [Release notes](docs/releases/v1.1.0.md).
 
